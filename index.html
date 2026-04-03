@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gabel Center — Patient Intake</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream: #F9F6F0; --warm-white: #FDFCFA; --stone: #E8E2D9; --stone-dark: #C8BFB3;
+    --ink: #1A1714; --ink-mid: #4A4540; --ink-light: #8A827A;
+    --accent: #2C5F5D; --accent-light: #E8F0F0; --accent-mid: #4A8A87;
+    --gold: #B8935A; --gold-light: #F5EDD8;
+    --danger: #8B3A3A; --radius: 14px; --radius-sm: 8px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  header { width: 100%; background: var(--warm-white); border-bottom: 1px solid var(--stone); padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 1.25rem; color: var(--accent); }
+  .logo span { color: var(--gold); }
+  .header-sub { font-size: 0.75rem; color: var(--ink-light); letter-spacing: 0.06em; text-transform: uppercase; }
+  #progress-wrap { width: 100%; background: var(--stone); height: 3px; }
+  #progress-bar { height: 3px; background: var(--accent); width: 0%; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  #main { width: 100%; max-width: 640px; padding: 2.5rem 1.5rem 4rem; flex: 1; }
+
+  #welcome-screen { text-align: center; padding: 3rem 1rem; }
+  #welcome-screen h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; color: var(--ink); margin-bottom: 1rem; line-height: 1.2; }
+  #welcome-screen p { font-size: 1rem; color: var(--ink-mid); line-height: 1.7; max-width: 480px; margin: 0 auto 2rem; }
+  #welcome-btn { padding: 16px 40px; background: var(--accent); color: white; border: none; border-radius: 50px; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; }
+  #welcome-btn:hover { opacity: 0.88; }
+  .welcome-note { font-size: 0.78rem; color: var(--ink-light); margin-top: 1.25rem; }
+
+  #intake-screen { display: none; }
+  .q-counter { font-size: 0.75rem; color: var(--ink-light); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1.75rem; }
+  .question-card { background: var(--warm-white); border: 1px solid var(--stone); border-radius: var(--radius); padding: 1.75rem; margin-bottom: 1.25rem; animation: fadeUp 0.4s ease both; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  .q-text { font-size: 1.05rem; color: var(--ink); line-height: 1.6; margin-bottom: 1.25rem; }
+  .quick-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+  .quick-opt { padding: 8px 16px; border: 1px solid var(--stone-dark); border-radius: 50px; background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--ink-mid); cursor: pointer; transition: all 0.15s; }
+  .quick-opt:hover, .quick-opt.selected { background: var(--accent); color: white; border-color: var(--accent); }
+  .multi-note { font-size: 0.75rem; color: var(--ink-light); margin-bottom: 10px; }
+  textarea.answer-input { width: 100%; min-height: 80px; padding: 12px 14px; border: 1px solid var(--stone-dark); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; color: var(--ink); background: var(--cream); resize: vertical; outline: none; line-height: 1.6; }
+  textarea.answer-input:focus { border-color: var(--accent); }
+  .nav-row { display: flex; gap: 10px; margin-top: 1.25rem; }
+  .btn-next { flex: 1; padding: 14px; background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; }
+  .btn-next:hover { opacity: 0.88; }
+  .btn-next:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-skip { padding: 14px 20px; background: transparent; color: var(--ink-light); border: 1px solid var(--stone-dark); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; cursor: pointer; }
+  .btn-skip:hover { background: var(--stone); }
+
+  #loading-screen { display: none; text-align: center; padding: 4rem 2rem; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--stone); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1.5rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading-screen p { color: var(--ink-mid); font-size: 0.95rem; line-height: 1.7; }
+
+  #summary-screen { display: none; }
+  .summary-header { text-align: center; margin-bottom: 2rem; }
+  .summary-header h2 { font-family: 'DM Serif Display', serif; font-size: 1.8rem; color: var(--ink); margin-bottom: 0.5rem; }
+  .summary-header p { font-size: 0.9rem; color: var(--ink-light); }
+  .summary-section { background: var(--warm-white); border: 1px solid var(--stone); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; }
+  .summary-section h3 { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--stone); }
+  .note-text { font-size: 0.95rem; line-height: 1.8; color: var(--ink); white-space: pre-wrap; }
+  .raw-row { display: grid; grid-template-columns: 180px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--stone); font-size: 0.875rem; }
+  .raw-row:last-child { border-bottom: none; }
+  .raw-key { color: var(--ink-light); font-weight: 500; }
+  .raw-val { color: var(--ink); }
+  .action-btns { display: flex; gap: 10px; margin-top: 1.25rem; flex-wrap: wrap; }
+  .btn-copy { flex: 1; min-width: 140px; padding: 13px; background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+  .btn-copy:hover { opacity: 0.88; }
+  .btn-copy-raw { flex: 1; min-width: 140px; padding: 13px; background: transparent; color: var(--ink-mid); border: 1px solid var(--stone-dark); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; cursor: pointer; }
+  .btn-copy-raw:hover { background: var(--stone); }
+  .new-patient-btn { width: 100%; padding: 13px; background: var(--gold-light); color: var(--gold); border: 1px solid var(--gold); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+  .new-patient-btn:hover { opacity: 0.88; }
+  footer { text-align: center; padding: 2rem; font-size: 0.75rem; color: var(--ink-light); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Gabel <span>Center</span></div>
+  <div class="header-sub">Patient Intake</div>
+</header>
+<div id="progress-wrap"><div id="progress-bar"></div></div>
+
+<div id="main">
+
+  <div id="welcome-screen">
+    <h1>Welcome to the<br/>Gabel Center</h1>
+    <p>Before your consultation, we'd like to learn a little about you and your goals. This will only take about 5–8 minutes, and your answers will be shared directly with your physician.</p>
+    <button id="welcome-btn">Begin Intake</button>
+    <p class="welcome-note">Your responses are confidential and used only for your care.</p>
+  </div>
+
+  <div id="intake-screen">
+    <div class="q-counter">Question <span id="q-num">1</span> of <span id="q-total"></span></div>
+    <div id="question-area"></div>
+    <div class="nav-row">
+      <button class="btn-skip" id="skip-btn">Skip</button>
+      <button class="btn-next" id="next-btn" disabled>Continue</button>
+    </div>
+  </div>
+
+  <div id="loading-screen">
+    <div class="spinner"></div>
+    <p>Preparing your clinical summary.<br/>This will take just a moment…</p>
+  </div>
+
+  <div id="summary-screen">
+    <div class="summary-header">
+      <h2>Intake Complete</h2>
+      <p>Review below and copy the clinical note into your EHR.</p>
+    </div>
+    <div class="summary-section">
+      <h3>Clinical Note — EHR Ready</h3>
+      <div class="note-text" id="clinical-note"></div>
+      <div class="action-btns">
+        <button class="btn-copy" id="copy-note-btn">Copy Clinical Note</button>
+      </div>
+    </div>
+    <div class="summary-section">
+      <h3>Raw Patient Answers</h3>
+      <div id="raw-answers"></div>
+      <div class="action-btns">
+        <button class="btn-copy-raw" id="copy-raw-btn">Copy Raw Answers</button>
+      </div>
+    </div>
+    <button class="new-patient-btn" id="new-patient-btn">Start New Patient</button>
+  </div>
+
+</div>
+
+<footer>Gabel Center &mdash; Confidential Patient Information</footer>
+
+<script>
+const API_KEY = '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';
+const CLINIC_NAME = 'Gabel Center';
+
+const BASE_QUESTIONS = [
+  { key:"Age", text:"How old are you?", type:"text", placeholder:"e.g. 38" },
+  { key:"Marital status", text:"What is your marital status?", type:"quick", options:["Single","Married","Partnered","Divorced","Widowed","Prefer not to say"] },
+  { key:"Gender identity", text:"How do you identify?", type:"quick", options:["Male","Female","Transgender male","Transgender female","Non-binary","Prefer not to say"] },
+  { key:"Birth sex", text:"What was your sex assigned at birth?", type:"quick", options:["Male","Female","Intersex","Prefer not to say"] },
+  { key:"Occupation", text:"What is your occupation?", type:"text", placeholder:"e.g. Software engineer, Teacher, Retired…" },
+  { key:"Hair loss onset", text:"When did you first notice hair loss or thinning? How old were you, and roughly how many years ago?", type:"text", placeholder:"e.g. Around age 28, about 10 years ago" },
+  { key:"Hair loss progression", text:"How would you describe the rate of your hair loss over time?", type:"quick", options:["Slow and gradual","Steady and consistent","Rapid","Started rapidly, now stable","Not sure"] },
+  { key:"Hair loss areas", text:"Where are the main areas of hair loss? Select all that apply.", type:"multi", options:["Frontal hairline","Crown / vertex","Temples","Top of scalp","Diffuse / overall thinning","Sides","Back"] },
+  { key:"Primary concern area", text:"Which area concerns you the most — where would you most like to see improvement?", type:"text", placeholder:"e.g. My hairline and temples bother me most" },
+  { key:"Scalp symptoms", text:"Do you experience any of the following on your scalp? Select all that apply.", type:"multi", options:["Pimples / folliculitis","Itching","Tenderness","Pain or soreness","Flaking / dandruff","Oiliness","None of the above"] },
+  { key:"Shedding", text:"Do you notice excessive shedding — for example, hair on your pillow, in the shower drain, or on your brush?", type:"quick", options:["Yes, significantly","Yes, somewhat","Occasionally","No"] },
+  { key:"Family history", text:"Is there a family history of hair loss? Select all that apply.", type:"multi", options:["Father","Mother","Paternal grandfather","Maternal grandfather","Siblings","No family history","Not sure"] },
+  { key:"Previous hair loss treatments", text:"Have you tried any treatments for hair loss? Select all that apply.", type:"multi", options:["Minoxidil (Rogaine)","Finasteride (Propecia)","Dutasteride","PRP therapy","Low-level laser therapy","Hair loss supplements","Previous hair transplant","None"] },
+  { key:"Previous hair transplant detail", text:"You mentioned a previous hair transplant. Can you tell us more — how many procedures, what technique (FUE or FUT/strip), where it was performed, and are you happy with the result?", type:"text", placeholder:"e.g. One FUE in 2019 in LA, about 2,000 grafts. Partially happy but want more density.", conditional: a => (a["Previous hair loss treatments"]||"").toLowerCase().includes("transplant") },
+  { key:"Past medical history", text:"Do you have any significant past medical history? For example: diabetes, thyroid conditions, autoimmune conditions, bleeding disorders, cardiovascular disease, or cancer.", type:"text", placeholder:"e.g. Hypothyroidism, well controlled. No other significant history." },
+  { key:"Past surgical history", text:"What surgical procedures have you had in the past, other than any hair procedures already mentioned?", type:"text", placeholder:"e.g. Appendectomy 2010, knee surgery 2018. Otherwise none." },
+  { key:"Current medications", text:"What medications are you currently taking — prescribed or over the counter? Please include dosages if you know them.", type:"text", placeholder:"e.g. Lisinopril 10mg daily, Vitamin D supplement. Otherwise none." },
+  { key:"Medication allergies", text:"Do you have any known allergies to medications, anesthesia, or latex?", type:"quick", options:["No known allergies","Yes — medication allergy","Yes — anesthesia sensitivity","Yes — latex allergy","Multiple allergies"] },
+  { key:"Allergy detail", text:"Please describe your allergy or sensitivity — what are you allergic to and what reaction do you have?", type:"text", placeholder:"e.g. Penicillin — develops hives. Lidocaine — had a reaction during dental work.", conditional: a => (a["Medication allergies"]||"") !== "No known allergies" && (a["Medication allergies"]||"") !== "" },
+  { key:"Smoking", text:"Do you currently smoke or use tobacco products?", type:"quick", options:["Never smoked","Former smoker","Current smoker — light (under 10/day)","Current smoker — heavy (10+ per day)","Vape / e-cigarette","Smokeless tobacco"] },
+  { key:"Alcohol", text:"How often do you consume alcohol?", type:"quick", options:["Never","Rarely / special occasions","1–2 drinks per week","3–7 drinks per week","Daily","Prefer not to say"] },
+  { key:"Exercise", text:"How would you describe your level of physical activity?", type:"quick", options:["Sedentary","Lightly active","Moderately active","Very active / athlete"] },
+  { key:"Diet and nutrition", text:"Are there any dietary restrictions, nutritional concerns, or recent significant weight changes we should know about?", type:"text", placeholder:"e.g. Vegetarian diet. Lost 30 lbs in the past year. No restrictions." },
+  { key:"Stress levels", text:"How would you rate your stress levels over the past year?", type:"quick", options:["Low","Moderate","High","Very high — significant life stressors"] },
+  { key:"Treatment goals", text:"Finally — what are your goals with treatment? What outcome would make this consultation a success for you?", type:"text", placeholder:"e.g. I want to restore my hairline to how it looked in my 20s and regain confidence." }
+];
+
+let questions=[], currentIdx=0, answers={}, selectedOptions=[];
+
+function buildQuestions() {
+  questions = BASE_QUESTIONS.filter(q => !q.conditional || q.conditional(answers));
+  document.getElementById('q-total').textContent = questions.length;
+}
+
+function updateProgress() {
+  document.getElementById('progress-bar').style.width = ((currentIdx/questions.length)*100)+'%';
+  document.getElementById('q-num').textContent = currentIdx+1;
+}
+
+document.getElementById('welcome-btn').addEventListener('click', () => {
+  document.getElementById('welcome-screen').style.display = 'none';
+  document.getElementById('intake-screen').style.display = 'block';
+  buildQuestions();
+  renderQuestion();
+});
+
+function renderQuestion() {
+  if (currentIdx >= questions.length) { generateNote(); return; }
+  buildQuestions();
+  updateProgress();
+  const q = questions[currentIdx];
+  selectedOptions = [];
+  const area = document.getElementById('question-area');
+  area.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'question-card';
+  const qText = document.createElement('div');
+  qText.className = 'q-text';
+  qText.textContent = q.text;
+  card.appendChild(qText);
+
+  const ta = document.createElement('textarea');
+  ta.className = 'answer-input';
+  ta.placeholder = q.placeholder || (q.type==='text' ? 'Type your answer here…' : 'Type or select an option above…');
+
+  if (q.type==='quick' || q.type==='multi') {
+    if (q.type==='multi') {
+      const note = document.createElement('div');
+      note.className = 'multi-note';
+      note.textContent = 'Select all that apply';
+      card.appendChild(note);
+    }
+    const opts = document.createElement('div');
+    opts.className = 'quick-options';
+    const noneVals = ['None of the above','None','No known allergies','No family history'];
+    q.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'quick-opt';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        if (q.type==='quick') {
+          opts.querySelectorAll('.quick-opt').forEach(b=>b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedOptions=[opt];
+          ta.value=opt;
+        } else {
+          if (noneVals.includes(opt)) {
+            opts.querySelectorAll('.quick-opt').forEach(b=>b.classList.remove('selected'));
+            selectedOptions=[opt];
+            btn.classList.add('selected');
+          } else {
+            opts.querySelectorAll('.quick-opt').forEach(b=>{ if(noneVals.includes(b.textContent)) b.classList.remove('selected'); });
+            selectedOptions=selectedOptions.filter(s=>!noneVals.includes(s));
+            if (btn.classList.contains('selected')) { btn.classList.remove('selected'); selectedOptions=selectedOptions.filter(s=>s!==opt); }
+            else { btn.classList.add('selected'); selectedOptions.push(opt); }
+          }
+          ta.value=selectedOptions.join(', ');
+        }
+        document.getElementById('next-btn').disabled=!ta.value.trim();
+      });
+      opts.appendChild(btn);
+    });
+    card.appendChild(opts);
+  }
+
+  ta.addEventListener('input', ()=>{ document.getElementById('next-btn').disabled=!ta.value.trim(); });
+  card.appendChild(ta);
+  area.appendChild(card);
+  document.getElementById('next-btn').disabled=true;
+  if (q.type==='text') ta.focus();
+}
+
+document.getElementById('next-btn').addEventListener('click', ()=>{
+  const ta=document.querySelector('.answer-input');
+  const val=ta?ta.value.trim():'';
+  if(!val) return;
+  answers[questions[currentIdx].key]=val;
+  currentIdx++;
+  buildQuestions();
+  renderQuestion();
+});
+
+document.getElementById('skip-btn').addEventListener('click', ()=>{
+  answers[questions[currentIdx].key]='Not reported';
+  currentIdx++;
+  buildQuestions();
+  renderQuestion();
+});
+
+async function generateNote() {
+  document.getElementById('intake-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='block';
+  document.getElementById('progress-bar').style.width='100%';
+
+  const answersText = Object.entries(answers).filter(([,v])=>v!=='Not reported').map(([k,v])=>`${k}: ${v}`).join('\n');
+
+  const systemPrompt = `You are a clinical documentation assistant for ${CLINIC_NAME}, a specialist hair transplant clinic. Take raw patient intake answers and compose a structured, professional clinical history note suitable for pasting directly into an EHR.
+
+Write in third person using "The patient reports..." or "The patient denies..." style language. Use appropriate medical terminology. Flag any clinically relevant details (e.g. blood thinners, anabolic steroids, uncontrolled conditions, prior anesthesia reactions) with a brief parenthetical note.
+
+Format with these exact section labels in caps followed by a colon, each on its own line:
+DEMOGRAPHICS:
+CHIEF COMPLAINT:
+HISTORY OF PRESENT ILLNESS:
+FAMILY HISTORY:
+PAST MEDICAL HISTORY:
+PAST SURGICAL HISTORY:
+MEDICATIONS:
+ALLERGIES:
+SOCIAL HISTORY:
+REVIEW OF SYSTEMS (SCALP):
+TREATMENT GOALS:
+
+If a section has no relevant data, write "Not reported." Keep the note factual and based only on what the patient provided.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-api-key':API_KEY, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1500, system:systemPrompt, messages:[{ role:'user', content:`Compose a clinical history note from these patient intake answers:\n\n${answersText}` }] })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message||'API error');
+    showSummary(data.content[0].text);
+  } catch(err) {
+    document.getElementById('loading-screen').innerHTML=`<p style="color:#8B3A3A;font-family:'DM Sans',sans-serif;">Something went wrong: ${err.message}</p>`;
+  }
+}
+
+function showSummary(note) {
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('summary-screen').style.display='block';
+  document.getElementById('clinical-note').textContent=note;
+  const rawEl=document.getElementById('raw-answers');
+  rawEl.innerHTML='';
+  Object.entries(answers).forEach(([k,v])=>{
+    if(v==='Not reported') return;
+    const row=document.createElement('div');
+    row.className='raw-row';
+    row.innerHTML=`<span class="raw-key">${k}</span><span class="raw-val">${v}</span>`;
+    rawEl.appendChild(row);
+  });
+  document.getElementById('copy-note-btn').onclick=()=>{
+    navigator.clipboard.writeText(note).then(()=>{ document.getElementById('copy-note-btn').textContent='Copied!'; setTimeout(()=>document.getElementById('copy-note-btn').textContent='Copy Clinical Note',2200); });
+  };
+  document.getElementById('copy-raw-btn').onclick=()=>{
+    const raw=Object.entries(answers).filter(([,v])=>v!=='Not reported').map(([k,v])=>`${k}: ${v}`).join('\n');
+    navigator.clipboard.writeText(raw).then(()=>{ document.getElementById('copy-raw-btn').textContent='Copied!'; setTimeout(()=>document.getElementById('copy-raw-btn').textContent='Copy Raw Answers',2200); });
+  };
+  document.getElementById('new-patient-btn').onclick=()=>{
+    answers={}; currentIdx=0; selectedOptions=[];
+    document.getElementById('summary-screen').style.display='none';
+    document.getElementById('progress-bar').style.width='0%';
+    document.getElementById('welcome-screen').style.display='block';
+  };
+}
+</script>
+</body>
+</html>
